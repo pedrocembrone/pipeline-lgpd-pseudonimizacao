@@ -32,7 +32,7 @@ def load_key() -> bytes:
     return value.encode("utf-8")
 
 
-def pseudonymize(value, key: bytes, column: str) -> str | None:
+def pseudonymize(value: object, key: bytes, column: str) -> str | None:
     """Return a deterministic HMAC-SHA256 token for `value`.
 
     The column name is part of the message (domain separation), so the same
@@ -41,5 +41,5 @@ def pseudonymize(value, key: bytes, column: str) -> str | None:
     """
     if is_missing(value):
         return None
-    message = f"{column}|{value}".encode("utf-8")
+    message = f"{column}|{value}".encode()
     return hmac.new(key, message, hashlib.sha256).hexdigest()

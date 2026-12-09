@@ -1,6 +1,6 @@
 """Build and render the data quality report (Markdown)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 
@@ -12,7 +12,7 @@ from lgpd_pipeline.validators import is_valid_cpf, is_valid_email, is_valid_rg
 def build_report(standardized: pd.DataFrame, protected: pd.DataFrame) -> dict:
     """Quality metrics before protection and privacy metrics after it."""
     return {
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         "rows": len(standardized),
         "completeness": completeness(standardized),
         "uniqueness": [
@@ -49,25 +49,46 @@ def render_markdown(report: dict) -> str:
     ]
     lines += [f"| {c} | {_pct(v)} |" for c, v in report["completeness"].items()]
 
-    lines += ["", "## Uniqueness", "", "| Column | Non-missing | Distinct | Duplicate rows |",
-              "|---|---|---|---|"]
+    lines += [
+        "",
+        "## Uniqueness",
+        "",
+        "| Column | Non-missing | Distinct | Duplicate rows |",
+        "|---|---|---|---|",
+    ]
     for u in report["uniqueness"]:
         lines.append(f"| {u['column']} | {u['non_null']} | {u['distinct']} | {u['duplicates']} |")
     after = report["uniqueness_after"]
-    lines += ["", f"After pseudonymization, the CPF token column has {after['duplicates']} "
-              "duplicate rows, so duplicates stay detectable without exposing the CPF."]
+    lines += [
+        "",
+        f"After pseudonymization, the CPF token column has {after['duplicates']} "
+        "duplicate rows, so duplicates stay detectable without exposing the CPF.",
+    ]
 
-    lines += ["", "## Validity", "", "| Column | Non-missing | Valid | Invalid | Valid share |",
-              "|---|---|---|---|---|"]
+    lines += [
+        "",
+        "## Validity",
+        "",
+        "| Column | Non-missing | Valid | Invalid | Valid share |",
+        "|---|---|---|---|---|",
+    ]
     for v in report["validity"]:
-        lines.append(f"| {v['column']} | {v['non_null']} | {v['valid']} | {v['invalid']} "
-                     f"| {_pct(v['valid_ratio'])} |")
+        lines.append(
+            f"| {v['column']} | {v['non_null']} | {v['valid']} | {v['invalid']} "
+            f"| {_pct(v['valid_ratio'])} |"
+        )
 
     m = report["masking"]
-    lines += ["", "## Masking rate", "",
-              f"{m['masked_values']} of {m['sensitive_values']} sensitive values were "
-              f"transformed: **{_pct(m['masking_rate'])}** (target: 100%).", "",
-              "| Column | Rule | Masked |", "|---|---|---|"]
+    lines += [
+        "",
+        "## Masking rate",
+        "",
+        f"{m['masked_values']} of {m['sensitive_values']} sensitive values were "
+        f"transformed: **{_pct(m['masking_rate'])}** (target: 100%).",
+        "",
+        "| Column | Rule | Masked |",
+        "|---|---|---|",
+    ]
     for column, rate in m["per_column"].items():
         lines.append(f"| {column} | {report['rules'][column]} | {_pct(rate)} |")
     return "\n".join(lines) + "\n"

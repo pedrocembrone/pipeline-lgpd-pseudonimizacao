@@ -9,27 +9,27 @@ import pandas as pd
 RAW_TABLE = "raw_customers"
 
 
-def is_missing(value) -> bool:
+def is_missing(value: object) -> bool:
     """True for None, NaN and pandas' missing markers."""
-    return value is None or (not isinstance(value, str) and pd.isna(value))
+    return value is None or (not isinstance(value, str) and bool(pd.isna(value)))
 
 
-def _digits_only(value):
+def _digits_only(value: object) -> str | None:
     if is_missing(value):
         return None
     digits = re.sub(r"\D", "", str(value))
     return digits or None
 
 
-def _clean_text(value):
+def _clean_text(value: object) -> str | None:
     if is_missing(value):
         return None
     text = " ".join(str(value).split())
     return text or None
 
 
-def _lower(value):
-    return None if is_missing(value) else value.lower()
+def _lower(value: object) -> str | None:
+    return None if is_missing(value) else str(value).lower()
 
 
 def load_csv(path: Path) -> pd.DataFrame:
@@ -39,7 +39,8 @@ def load_csv(path: Path) -> pd.DataFrame:
 
 def standardize(df: pd.DataFrame) -> pd.DataFrame:
     """Return a standardized copy: trimmed text, digit-only CPF/phone,
-    trimmed upper-case RG (punctuation kept on purpose), lowercase e-mail, ISO birth dates and integer customer_id.
+    trimmed upper-case RG (punctuation kept on purpose), lowercase e-mail,
+    ISO birth dates and integer customer_id.
     Blank or unparseable values become missing."""
     out = df.copy()
     for column in ["name", "email", "city"]:

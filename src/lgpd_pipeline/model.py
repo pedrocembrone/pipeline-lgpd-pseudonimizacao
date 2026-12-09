@@ -14,7 +14,9 @@ def build_star_schema(db_path: Path) -> None:
 
 def load_queries() -> dict[str, str]:
     """Parse sql/queries.sql into {name: query} using '-- name:' markers."""
-    queries, name, buffer = {}, None, []
+    queries: dict[str, str] = {}
+    name: str | None = None
+    buffer: list[str] = []
     for line in (SQL_DIR / "queries.sql").read_text(encoding="utf-8").splitlines():
         if line.startswith("-- name:"):
             if name:
