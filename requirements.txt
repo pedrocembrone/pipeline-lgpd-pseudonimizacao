@@ -1,5 +1,0 @@
-pandas
-faker
-pytest
-python-dotenv
-numpy

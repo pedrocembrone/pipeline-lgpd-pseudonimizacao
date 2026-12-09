@@ -12,3 +12,9 @@ data/
 output/
 *.db
 *.duckdb
+
+# Tooling
+.coverage
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
