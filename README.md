@@ -93,7 +93,17 @@ The suite covers token determinism and key separation, fail-closed key loading, 
 
 ## Screenshots
 
-_To be added: terminal run and generated report._
+Pipeline run (Windows, VS Code):
+
+![Pipeline run](docs/images/pipeline-run.png)
+
+Test suite:
+
+![Tests](docs/images/tests.png)
+
+Generated report (`output/report.md`, Markdown preview):
+
+![Report preview](docs/images/report-preview.png)
 
 ## Limitations
 
