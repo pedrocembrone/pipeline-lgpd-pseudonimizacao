@@ -9,6 +9,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from lgpd_pipeline.ingest import RAW_TABLE, load_csv, standardize, write_table
+from lgpd_pipeline.model import build_star_schema
 from lgpd_pipeline.pseudonymize import load_key
 from lgpd_pipeline.report import build_report, render_markdown
 from lgpd_pipeline.rules import apply_rules
@@ -22,6 +23,7 @@ def run(input_csv: Path, db_path: Path, output_dir: Path, key: bytes) -> dict:
 
     protected = apply_rules(standardized, key)
     write_table(protected, db_path, PROTECTED_TABLE)
+    build_star_schema(db_path)
 
     report = build_report(standardized, protected)
     output_dir.mkdir(parents=True, exist_ok=True)
