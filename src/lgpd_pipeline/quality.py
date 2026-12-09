@@ -8,3 +8,20 @@ def completeness(df: pd.DataFrame) -> dict[str, float]:
     if len(df) == 0:
         return {column: 0.0 for column in df.columns}
     return {column: float(df[column].notna().mean()) for column in df.columns}
+
+
+def uniqueness(df: pd.DataFrame, column: str) -> dict:
+    """Duplicate statistics for one column, ignoring missing values.
+
+    `duplicates` counts the rows that repeat a value already seen.
+    """
+    values = df[column].dropna()
+    total = int(len(values))
+    distinct = int(values.nunique())
+    return {
+        "column": column,
+        "non_null": total,
+        "distinct": distinct,
+        "duplicates": total - distinct,
+        "unique_ratio": distinct / total if total else 0.0,
+    }
