@@ -12,14 +12,22 @@ def _break_cpf(cpf: str) -> str:
     return cpf[:-1] + str((last + 1) % 10)
 
 
+def _format_rg(rg: str) -> str:
+    """Type the RG with dots and hyphen, which the business rule forbids:
+    '123456789' -> '12.345.678-9'."""
+    return f"{rg[:2]}.{rg[2:5]}.{rg[5:8]}-{rg[8:]}"
+
+
 def inject_errors(
     df: pd.DataFrame,
     seed: int = 0,
     null_rate: float = 0.05,
     duplicate_rate: float = 0.03,
     invalid_cpf_rate: float = 0.03,
+    formatted_rg_rate: float = 0.03,
 ) -> pd.DataFrame:
-    """Return a copy of `df` with nulls, duplicated people and invalid CPFs.
+    """Return a copy of `df` with nulls, duplicated people, invalid CPFs and
+    RGs typed with dots and hyphen.
 
     Duplicates reuse a person's data under a new customer_id, as happens when the
     same person is registered twice.
@@ -33,6 +41,9 @@ def inject_errors(
 
     invalid = rng.random(len(out)) < invalid_cpf_rate
     out.loc[invalid, "cpf"] = out.loc[invalid, "cpf"].map(_break_cpf)
+
+    formatted = rng.random(len(out)) < formatted_rg_rate
+    out.loc[formatted, "rg"] = out.loc[formatted, "rg"].map(_format_rg)
 
     n_dupes = int(round(len(out) * duplicate_rate))
     if n_dupes:

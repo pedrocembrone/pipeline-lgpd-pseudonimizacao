@@ -32,6 +32,7 @@ flowchart LR
 | customer_id | keep | Internal surrogate key |
 | name | mask | Readable for support, not identifying on its own |
 | cpf | pseudonymize | Needed for joins and duplicate detection |
+| rg | pseudonymize | Second identifier; also validated for the digits-only typing rule |
 | email | pseudonymize | Needed for joins and duplicate detection |
 | phone | mask | Last two digits help support confirm a contact |
 | birth_date | generalize | Year is enough for age analysis |
@@ -51,6 +52,11 @@ personal-data column can never pass through by accident.
   same key, which keeps joins and duplicate detection working.
 - **Quality checks run on the standardized data, before protection.** Validity
   of a CPF cannot be checked after it becomes a token.
+- **RG punctuation is reported, not silently removed.** The business rule
+  says the RG is typed as digits only, so a formatted RG is a data entry
+  problem the report must show. It is still pseudonymized, so it never
+  leaks, but its token differs from the digits-only form until the source
+  is fixed.
 
 # Threat model
 

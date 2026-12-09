@@ -39,13 +39,17 @@ def load_csv(path: Path) -> pd.DataFrame:
 
 def standardize(df: pd.DataFrame) -> pd.DataFrame:
     """Return a standardized copy: trimmed text, digit-only CPF/phone,
-    lowercase e-mail, ISO birth dates and integer customer_id.
+    trimmed upper-case RG (punctuation kept on purpose), lowercase e-mail, ISO birth dates and integer customer_id.
     Blank or unparseable values become missing."""
     out = df.copy()
     for column in ["name", "email", "city"]:
         out[column] = out[column].map(_clean_text)
     out["email"] = out["email"].map(_lower)
     out["cpf"] = out["cpf"].map(_digits_only)
+    # RG is only trimmed and upper-cased, never stripped of punctuation: the
+    # business rule says it must be typed without dots or hyphen, so a
+    # formatted RG has to reach the validity check and be reported.
+    out["rg"] = out["rg"].map(_clean_text).map(lambda v: None if is_missing(v) else v.upper())
     out["phone"] = out["phone"].map(_digits_only)
     dates = pd.to_datetime(out["birth_date"], errors="coerce", format="%Y-%m-%d")
     out["birth_date"] = dates.dt.strftime("%Y-%m-%d")

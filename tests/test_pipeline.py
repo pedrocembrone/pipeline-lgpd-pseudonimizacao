@@ -29,6 +29,8 @@ def test_report_finds_injected_problems(tmp_path):
     cpf_validity = next(v for v in report["validity"] if v["column"] == "cpf")
     assert cpf_validity["invalid"] > 0
     assert report["completeness"]["email"] < 1.0
+    rg_validity = next(v for v in report["validity"] if v["column"] == "rg")
+    assert rg_validity["invalid"] > 0
 
 
 def test_writes_report_and_protected_table(tmp_path):

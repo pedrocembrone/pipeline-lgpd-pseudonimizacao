@@ -18,6 +18,7 @@ def _df():
             "customer_id": [1, 2, 3],
             "name": ["Ana Souza", "Bruno Lima", None],
             "cpf": ["12345678909", "98765432100", "12345678909"],
+            "rg": ["123456789", "98765432X", "123456789"],
             "email": ["ana@example.com", None, "ana@example.com"],
             "phone": ["11912345678", "21998765432", None],
             "birth_date": ["1990-05-01", "1985-12-31", None],
@@ -35,7 +36,7 @@ def test_maskers():
 def test_no_original_sensitive_value_survives():
     raw = _df()
     out = apply_rules(raw, KEY)
-    for column in ["name", "cpf", "email", "phone", "birth_date"]:
+    for column in ["name", "cpf", "rg", "email", "phone", "birth_date"]:
         originals = set(raw[column].dropna())
         assert originals.isdisjoint(set(out[column].dropna())), column
 
@@ -61,6 +62,6 @@ def test_missing_values_stay_missing():
 
 
 def test_unknown_column_fails_closed():
-    df = _df().assign(rg="123456789")
+    df = _df().assign(passport="AB123456")
     with pytest.raises(UnknownColumnError):
         apply_rules(df, KEY)

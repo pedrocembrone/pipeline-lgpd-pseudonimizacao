@@ -6,7 +6,7 @@ import pandas as pd
 
 from lgpd_pipeline.quality import completeness, masking_rate, uniqueness, validity
 from lgpd_pipeline.rules import RULES
-from lgpd_pipeline.validators import is_valid_cpf, is_valid_email
+from lgpd_pipeline.validators import is_valid_cpf, is_valid_email, is_valid_rg
 
 
 def build_report(standardized: pd.DataFrame, protected: pd.DataFrame) -> dict:
@@ -18,11 +18,13 @@ def build_report(standardized: pd.DataFrame, protected: pd.DataFrame) -> dict:
         "uniqueness": [
             uniqueness(standardized, "customer_id"),
             uniqueness(standardized, "cpf"),
+            uniqueness(standardized, "rg"),
             uniqueness(standardized, "email"),
         ],
         "uniqueness_after": uniqueness(protected, "cpf"),
         "validity": [
             validity(standardized, "cpf", is_valid_cpf),
+            validity(standardized, "rg", is_valid_rg),
             validity(standardized, "email", is_valid_email),
         ],
         "masking": masking_rate(standardized, protected, RULES),

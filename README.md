@@ -6,10 +6,10 @@ All data is synthetic, generated with Faker (pt_BR). No real personal data is us
 
 ## What it does
 
-1. **Generates** synthetic customers (name, CPF, e-mail, phone, birth date, city) and injects realistic problems: missing values, people registered twice and CPFs with a wrong check digit.
+1. **Generates** synthetic customers (name, CPF, RG, e-mail, phone, birth date, city) and injects realistic problems: missing values, people registered twice, CPFs with a wrong check digit and RGs typed with dots and hyphen.
 2. **Ingests** the CSV, standardizes formats and stores a raw layer in SQLite.
-3. **Checks quality** on the standardized data: completeness, uniqueness and validity (CPF check digits, e-mail format).
-4. **Protects** each column with an explicit rule: CPF and e-mail are pseudonymized with HMAC-SHA256, name and phone are masked, birth date is generalized to the year. A column without a rule stops the pipeline.
+3. **Checks quality** on the standardized data: completeness, uniqueness and validity (CPF check digits, RG typed as digits only, e-mail format).
+4. **Protects** each column with an explicit rule: CPF, RG and e-mail are pseudonymized with HMAC-SHA256, name and phone are masked, birth date is generalized to the year. A column without a rule stops the pipeline.
 5. **Measures the masking rate**: the share of sensitive values that were transformed (target: 100%).
 6. **Models** the pseudonymized data as a star schema and writes a Markdown report.
 
@@ -52,13 +52,14 @@ From [docs/sample_report.md](docs/sample_report.md), generated with the commands
 | Records | 1030 (1000 people + 30 duplicate registrations) |
 | CPF duplicates found | 30 rows, also detectable after pseudonymization |
 | Invalid CPFs found | 30 |
-| Masking rate | 100.0% (5058 of 5058 sensitive values) |
+| RGs typed with dots or hyphen | 31 |
+| Masking rate | 100.0% (6088 of 6088 sensitive values) |
 
 Pseudonymized rows look like this:
 
-| customer_id | name | cpf | phone | birth_date | city |
-|---|---|---|---|---|---|
-| 1 | B***** A**** | 9600e9f0…f4c1 | \*\*\*\*\*\*\*\*\*\*02 | 1986 | da Mota Grande |
+| customer_id | name | cpf | rg | phone | birth_date | city |
+|---|---|---|---|---|---|---|
+| 1 | B***** A**** | d0679561…34aa | 25ad014a…f8df | \*\*\*\*\*\*\*\*16 | 1942 | Pereira Paulista |
 
 ## Architecture
 
@@ -71,7 +72,7 @@ src/lgpd_pipeline/
   ingest.py         CSV -> standardized raw layer (SQLite)
   pseudonymize.py   HMAC-SHA256 with key from the environment
   rules.py          per-column privacy rules (fail closed)
-  validators.py     CPF and e-mail validation
+  validators.py     CPF, RG and e-mail validation
   quality.py        completeness, uniqueness, validity, masking rate
   report.py         Markdown report
   model.py          star schema builder
@@ -89,7 +90,7 @@ docs/               architecture, threat model, sample report
 python -m pytest
 ```
 
-The suite covers token determinism and key separation, fail-closed key loading, a guard against hardcoded keys, privacy rules (no original sensitive value survives), quality metrics, CPF and e-mail validation, the end-to-end pipeline and the star schema.
+The suite covers token determinism and key separation, fail-closed key loading, a guard against hardcoded keys, privacy rules (no original sensitive value survives), quality metrics, CPF, RG and e-mail validation, the end-to-end pipeline and the star schema.
 
 ## Screenshots
 
@@ -104,6 +105,10 @@ Test suite:
 Generated report (`output/report.md`, Markdown preview):
 
 ![Report preview](docs/images/report-preview.png)
+
+## RG typing rule
+
+The RG must be typed **without dots, hyphens or spaces** (only digits, with an optional final X). Ingestion trims and upper-cases the RG but deliberately does **not** remove punctuation, so an RG typed as `12.345.678-9` reaches the validity check and is reported instead of being silently fixed. RG formats differ between Brazilian states, so the rule checks how it was typed (5 to 14 characters), not the check digit.
 
 ## Limitations
 

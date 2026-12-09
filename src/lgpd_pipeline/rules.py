@@ -18,6 +18,7 @@ RULES = {
     "customer_id": KEEP,
     "name": MASK,
     "cpf": PSEUDONYMIZE,
+    "rg": PSEUDONYMIZE,
     "email": PSEUDONYMIZE,
     "phone": MASK,
     "birth_date": GENERALIZE,
