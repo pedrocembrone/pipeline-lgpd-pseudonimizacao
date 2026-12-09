@@ -1,5 +1,7 @@
 # pipeline-lgpd-pseudonimizacao
 
+![CI](https://github.com/pedrocembrone/pipeline-lgpd-pseudonimizacao/actions/workflows/ci.yml/badge.svg)
+
 Python/SQL pipeline that pseudonymizes synthetic personal data with HMAC (key kept outside the code) and reports data quality: completeness, uniqueness and masking rate. LGPD-focused.
 
 All data is synthetic, generated with Faker (pt_BR). No real personal data is used.
@@ -19,7 +21,7 @@ Whoever holds the secret key can recompute tokens and re-link them to people, so
 
 ## Tech stack
 
-Python 3.11+, Pandas, SQLite (SQL), Faker, pytest, python-dotenv.
+Python 3.11+, Pandas, SQLite (SQL), Faker, python-dotenv. Tooling: pytest, Hypothesis, pytest-cov, Ruff, mypy and GitHub Actions.
 
 ## How to run
 
@@ -28,12 +30,11 @@ git clone https://github.com/pedrocembrone/pipeline-lgpd-pseudonimizacao.git
 cd pipeline-lgpd-pseudonimizacao
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python -m pip install -e ".[dev]"
 
-cp .env.example .env
+cp .env.example .env               # Windows: copy .env.example .env
 python -c "import secrets; print(secrets.token_hex(32))"   # paste the result into .env
 
-export PYTHONPATH=src              # Windows PowerShell: $env:PYTHONPATH="src"
 python -m lgpd_pipeline.generate --rows 1000 --seed 42
 python -m lgpd_pipeline.pipeline
 ```
@@ -84,13 +85,18 @@ tests/              pytest suite
 docs/               architecture, threat model, sample report
 ```
 
-## Tests
+## Tests and quality checks
 
 ```bash
-python -m pytest
+python -m pytest --cov=lgpd_pipeline --cov-report=term-missing
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy src
 ```
 
-The suite covers token determinism and key separation, fail-closed key loading, a guard against hardcoded keys, privacy rules (no original sensitive value survives), quality metrics, CPF, RG and e-mail validation, the end-to-end pipeline and the star schema.
+All four run on every push in GitHub Actions, on Python 3.11, 3.12 and 3.13.
+
+The suite covers token determinism and key separation, fail-closed key loading, a guard against hardcoded keys, privacy rules (no original sensitive value survives), quality metrics, CPF, RG and e-mail validation, property-based tests with Hypothesis, the CLI, the end-to-end pipeline and the star schema.
 
 ## Screenshots
 
