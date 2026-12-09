@@ -2,26 +2,100 @@
 
 Python/SQL pipeline that pseudonymizes synthetic personal data with HMAC (key kept outside the code) and reports data quality: completeness, uniqueness and masking rate. LGPD-focused.
 
-This project shows how to apply pseudonymization to personal data in line with Brazil's LGPD, measuring data quality before and after. All data is synthetic, generated with Faker (pt_BR). No real personal data is used.
+All data is synthetic, generated with Faker (pt_BR). No real personal data is used.
 
-> Status: work in progress.
+## What it does
 
-## Terminology
-- **Pseudonymization** (not anonymization): the data can be linked back to a person by whoever holds the secret key.
+1. **Generates** synthetic customers (name, CPF, e-mail, phone, birth date, city) and injects realistic problems: missing values, people registered twice and CPFs with a wrong check digit.
+2. **Ingests** the CSV, standardizes formats and stores a raw layer in SQLite.
+3. **Checks quality** on the standardized data: completeness, uniqueness and validity (CPF check digits, e-mail format).
+4. **Protects** each column with an explicit rule: CPF and e-mail are pseudonymized with HMAC-SHA256, name and phone are masked, birth date is generalized to the year. A column without a rule stops the pipeline.
+5. **Measures the masking rate**: the share of sensitive values that were transformed (target: 100%).
+6. **Models** the pseudonymized data as a star schema and writes a Markdown report.
 
-## Planned structure
-```
-src/        pipeline code
-tests/      pytest tests
-data/       generated data (git-ignored)
-output/     reports (git-ignored)
-```
+### Pseudonymization, not anonymization
+
+Whoever holds the secret key can recompute tokens and re-link them to people, so the output is **pseudonymized** (LGPD, Art. 13, §4) and is still personal data. The key never lives in the code.
+
+## Tech stack
+
+Python 3.11+, Pandas, SQLite (SQL), Faker, pytest, python-dotenv.
 
 ## How to run
-_To be filled in by upcoming commits._
+
+```bash
+git clone https://github.com/pedrocembrone/pipeline-lgpd-pseudonimizacao.git
+cd pipeline-lgpd-pseudonimizacao
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+cp .env.example .env
+python -c "import secrets; print(secrets.token_hex(32))"   # paste the result into .env
+
+export PYTHONPATH=src              # Windows PowerShell: $env:PYTHONPATH="src"
+python -m lgpd_pipeline.generate --rows 1000 --seed 42
+python -m lgpd_pipeline.pipeline
+```
+
+Outputs (git-ignored):
+- `data/customers_raw.csv`: synthetic input with injected errors
+- `data/pipeline.db`: SQLite with `raw_customers`, `pseudonymized_customers` and the star schema
+- `output/report.md`: quality and masking report
+
+## Sample output
+
+From [docs/sample_report.md](docs/sample_report.md), generated with the commands above (seed 42). Values depend on the seed and row count.
+
+| Check | Result |
+|---|---|
+| Records | 1030 (1000 people + 30 duplicate registrations) |
+| CPF duplicates found | 30 rows, also detectable after pseudonymization |
+| Invalid CPFs found | 30 |
+| Masking rate | 100.0% (5058 of 5058 sensitive values) |
+
+Pseudonymized rows look like this:
+
+| customer_id | name | cpf | phone | birth_date | city |
+|---|---|---|---|---|---|
+| 1 | B***** A**** | 9600e9f0…f4c1 | \*\*\*\*\*\*\*\*\*\*02 | 1986 | da Mota Grande |
 
 ## Architecture
-_To be filled in by upcoming commits._
+
+See [docs/architecture.md](docs/architecture.md) for the data-flow diagram, privacy rules, design decisions and threat model.
+
+```
+src/lgpd_pipeline/
+  generator.py      synthetic data (Faker pt_BR)
+  errors.py         injected quality problems
+  ingest.py         CSV -> standardized raw layer (SQLite)
+  pseudonymize.py   HMAC-SHA256 with key from the environment
+  rules.py          per-column privacy rules (fail closed)
+  validators.py     CPF and e-mail validation
+  quality.py        completeness, uniqueness, validity, masking rate
+  report.py         Markdown report
+  model.py          star schema builder
+  pipeline.py       end-to-end CLI
+sql/
+  star_schema.sql   dimensional model
+  queries.sql       example analytical queries
+tests/              pytest suite
+docs/               architecture, threat model, sample report
+```
 
 ## Tests
-_To be filled in by upcoming commits._
+
+```bash
+python -m pytest
+```
+
+The suite covers token determinism and key separation, fail-closed key loading, a guard against hardcoded keys, privacy rules (no original sensitive value survives), quality metrics, CPF and e-mail validation, the end-to-end pipeline and the star schema.
+
+## Screenshots
+
+_To be added: terminal run and generated report._
+
+## Limitations
+
+- SQLite is used for simplicity; a production version would use a warehouse and a secrets manager.
+- City and birth year can still narrow down people in small towns; see the threat model.
