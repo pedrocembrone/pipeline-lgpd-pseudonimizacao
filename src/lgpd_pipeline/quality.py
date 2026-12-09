@@ -39,3 +39,30 @@ def validity(df: pd.DataFrame, column: str, validator) -> dict:
         "invalid": total - valid,
         "valid_ratio": valid / total if total else 0.0,
     }
+
+
+def masking_rate(original: pd.DataFrame, protected: pd.DataFrame, rules: dict) -> dict:
+    """Share of non-missing sensitive values that were transformed.
+
+    Sensitive columns are those whose rule is not "keep". A value counts as
+    masked when the output differs from the original. The target is 1.0: any
+    lower value means personal data leaked into the output.
+    """
+    per_column = {}
+    total = masked = 0
+    for column, rule in rules.items():
+        if rule == "keep" or column not in original.columns:
+            continue
+        present = original[column].notna()
+        n = int(present.sum())
+        changed = int((original.loc[present, column].astype(str)
+                       != protected.loc[present, column].astype(str)).sum())
+        per_column[column] = changed / n if n else 1.0
+        total += n
+        masked += changed
+    return {
+        "sensitive_values": total,
+        "masked_values": masked,
+        "masking_rate": masked / total if total else 1.0,
+        "per_column": per_column,
+    }
