@@ -1,0 +1,14 @@
+# Segredos
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Dados gerados e saídas
+data/
+output/
+*.db
+*.duckdb
