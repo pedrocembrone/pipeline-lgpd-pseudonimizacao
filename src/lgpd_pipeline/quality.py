@@ -25,3 +25,17 @@ def uniqueness(df: pd.DataFrame, column: str) -> dict:
         "duplicates": total - distinct,
         "unique_ratio": distinct / total if total else 0.0,
     }
+
+
+def validity(df: pd.DataFrame, column: str, validator) -> dict:
+    """Share of non-missing values that pass `validator`."""
+    values = df[column].dropna()
+    total = int(len(values))
+    valid = int(values.map(validator).sum())
+    return {
+        "column": column,
+        "non_null": total,
+        "valid": valid,
+        "invalid": total - valid,
+        "valid_ratio": valid / total if total else 0.0,
+    }
